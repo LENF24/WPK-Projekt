@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instagram Projekt | 9. Klasse</title>
+    <!-- CSS direkt in den HTML-Head eingebettet -->
+    <style>
+        /* --- Global Style Reset & Basis --- */
+        :root {
+            --primary-color: #E1306C; /* Instagram Gradient Pink/Red */
+            --bg-light: #ffffff;
+            --bg-dark: #333333;
+            --text-color: #262626;
+            --card-bg: #f9f9f9;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6; 
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-light);
+            color: var(--text-color);
+            opacity: 0; 
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        body.loaded {
+            opacity: 1;
+        }
+
+        h1, h2, h3 {
+            color: var(--bg-dark);
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+        }
+
+        h2 {
+            border-left: 4px solid var(--primary-color);
+            padding-left: 10px;
+            font-size: 1.4em;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 0 15px;
+        }
+
+        .content-section {
+            display: none; /* Alle Sektionen standardmäßig versteckt, bis JS sie anzeigt */
+            background: var(--card-bg);
+            margin-bottom: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .content-section.active {
+            display: block; /* Aktive Sektion wird angezeigt */
+        }
+
+        p {
+            margin-bottom: 15px;
+            text-align: left; 
+        }
+
+        /* --- Ladebildschirm Styles (wie zuvor) --- */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2368, #bc1888); 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 1000;
+            transition: opacity 0.5s ease-out;
+        }
+
+        .loader {
+            border: 8px solid rgba(255, 255, 255, 0.3);
+            border-top: 8px solid var(--bg-light);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1.5s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        #loading-screen p {
+            color: white;
+            margin-top: 15px;
+            font-size: 1.2em;
+        }
+
+        /* --- Navigation Styles (Hamburger Menu) --- */
+        header {
+            background-color: var(--bg-dark);
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            position: sticky;
+            top: 0;
+            z-index: 500;
+        }
+        .logo {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        nav {
+            display: none; /* Menü standardmäßig auf Mobile versteckt */
+            flex-direction: column;
+            width: 100%;
+            position: absolute;
+            top: 54px; /* Unter der Header-Leiste */
+            left: 0;
+            background-color: var(--bg-dark);
+            padding: 10px 0;
+        }
+        nav.active {
+            display: flex; /* Zeigt das Menü, wenn aktiv */
+        }
+        nav a {
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            display: block;
+            transition: background-color 0.3s;
+        }
+        nav a:hover, nav a.nav-active {
+            background-color: var(--primary-color);
+        }
+        .menu-toggle {
+            font-size: 2em;
+            cursor: pointer;
+            color: white;
+        }
+
+        /* Desktop view (optional, für größere Bildschirme) */
+        @media (min-width: 768px) {
+            nav {
+                display: flex;
+                flex-direction: row;
+                position: static;
+                width: auto;
+                background-color: transparent;
+                padding: 0;
+            }
+            nav a {
+                padding: 0 10px;
+            }
+            .menu-toggle {
+                display: none;
+            }
+        }
+        
+        /* --- Moderne Benachrichtigung Styles (wie zuvor) --- */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: var(--bg-dark);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transform: translateY(100px);
+            transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+            z-index: 999;
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Ladebildschirm Element -->
+    <div id="loading-screen">
+        <div class="loader"></div>
+        <p>Erstelle umfassende Analyse...</p>
+    </div>
+
+    <!-- Header und Navigation -->
+    <header>
+        <div class="logo">Instagram Projekt</div>
+        <div class="menu-toggle" onclick="toggleMenu()">☰</div>
+        <nav id="navbar">
+            <a href="#" onclick="showSection('grundung', this)" class="nav-active">1. Gründung</a>
+            <a href="#" onclick="showSection('nutzung', this)">2. Nutzung</a>
+            <a href="#" onclick="showSection('influencer', this)">3. Influencer</a>
+            <a href="#" onclick="showSection('probleme', this)">4. Probleme</a>
+            <a href="#" onclick="showSection('meinung', this)">5. Meinung</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h1>Projekt: Instagram Analyse</h1>
+
+        <!-- Sektion 1: Gründung & Idee -->
+        <div id="grundung" class="content-section active">
+            <h2>1. Gründung & Idee</h2>
+            <p>Die Story von Instagram startet 2010 in den USA, genauer gesagt in San Francisco. Zwei schlaue Köpfe, **Kevin Systrom** und **Mike Krieger**, haben die App erfunden. Am Anfang war das Ding eigentlich was ganz anderes, eine Art "Check-in"-App namens "Burbn", wo man seinen Standort teilen konnte. Aber die Leute fanden nur das Fotos-Posten cool.</p>
+            <p>Also haben die Gründer alles weggeworfen, was keiner mochte, und sich nur auf Fotos konzentriert. Der Name "Instagram" kommt von "Instant Camera" (Sofortbildkamera) und "Telegram". Die Grundidee war simpel: Mach ein Foto, leg einen Filter drüber, teile es sofort mit deinen Freunden. Es sollte schnell gehen und gut aussehen. Am 6. Oktober 2010 ging die App im App Store live und war sofort ein Hit.</p>
+            <p>Seitdem hat sich Instagram mega verändert. Früher gab es nur quadratische Bilder und ein paar Filter. Heute ist es eine riesige Plattform mit allem Möglichen: Es gibt Stories (die nach 24h weg sind, wie bei Snapchat), man kann live gehen, Sachen kaufen und vor allem gibt es **Reels**. Das sind die kurzen Videos, die jetzt überall sind, weil TikTok so erfolgreich wurde. Instagram ist also nicht mehr nur ein digitales Fotoalbum, sondern eine riesige Unterhaltungsmaschine, die dem Facebook-Konzern (jetzt Meta) gehört.</p>
+        </div>
+
+        <!-- Sektion 2: Nutzung & Nutzer -->
+        <div id="nutzung" class="content-section">
+            <h2>2. Nutzung & Nutzer</h2>
+            <p>Instagram ist gigantisch. Weltweit gibt es über **zwei Milliarden** Leute, die die App jeden Monat aktiv nutzen. Allein in Deutschland sind es über 33 Millionen Menschen! Das ist fast jeder Zweite.</p>
+            <p>Wer hängt da am meisten rum? Vor allem junge Leute und junge Erwachsene. Die größte Gruppe ist zwischen 18 und 24 Jahren alt, gefolgt von den 25- bis 34-Jährigen. Es sind etwas mehr Frauen als Männer auf der Plattform unterwegs (ungefähr 52% weiblich). Interessen sind total gemischt: Fashion, Reisen, Sport, Comedy, Games – für jeden ist was dabei.</p>
+            <p>Wofür wird die App hauptsächlich genutzt? Klar, zum Fotos und Videos posten, aber die Leute sind vor allem zum **Gucken** da. Die Hälfte der Zeit, die Nutzer in der App verbringen, schauen sie sich **Reels** an. Es geht also viel um Unterhaltung und Zeitvertreib. Außerdem wird die App genutzt, um mit Freunden zu chatten (Direct Messages), um Promis zu verfolgen und um neue Klamotten oder Technik zu entdecken. Weil die App so fesselt, verbringen viele Leute easy 30 bis 40 Minuten pro Tag damit.</p>
+        </div>
+
+        <!-- Sektion 3: Influencer & Geld -->
+        <div id="influencer" class="content-section">
+            <h2>3. Influencer & Geld</h2>
+            <p>Die Superstars auf Instagram heißen Influencer. Der absolut Größte von allen ist der Fußball-Star **Cristiano Ronaldo**. Er hat weltweit die meisten Follower, krass viele Millionen. Sein Content dreht sich hauptsächlich um Sport, Familie und Lifestyle.</p>
+            <p>Aber warum sind die so erfolgreich? Sie schaffen es, eine Connection zu ihren Fans aufzubauen. Es fühlt sich oft so an, als würde man einen Freund oder Star privat kennenlernen. Sie posten regelmäßig, ihre Bilder sehen top aus und sie reden viel mit ihrer Community in den Kommentaren oder Stories.</p>
+            <p>Wie verdienen die jetzt Kohle? Das Zauberwort heißt **Markenkooperationen** oder "gesponserte Posts". Firmen zahlen den Influencern viel Geld, damit sie deren Produkte in die Kamera halten. Das ist ein Riesen-Geschäft. Wie viel sie verdienen, hängt von der Anzahl der Follower ab: Jemand mit 5.000 Followern bekommt vielleicht ein kostenloses Produkt, während Mega-Influencer wie Ronaldo Millionen für nur *einen* Post bekommen können. Sie nutzen auch Affiliate-Marketing (sie bekommen Geld, wenn ihre Follower etwas über einen speziellen Link kaufen) oder verkaufen ihre eigenen Produkte, wie Modekollektionen oder Fitness-Programme.</p>
+        </div>
+
+        <!-- Sektion 4: Probleme & Kritik -->
+        <div id="probleme" class="content-section">
+            <h2>4. Probleme & Kritik</h2>
+            <p>Instagram hat nicht nur Sonnenseiten, es gibt auch mega viele Probleme und Skandale. Ein großes Ding ist der **Datenschutz**. Weil die App zu Meta (Facebook) gehört, werden super viele Daten über euch gesammelt, um personalisierte Werbung anzuzeigen. Das ist oft sehr undurchsichtig.</p>
+            <p>Der wohl größte Kritikpunkt ist der Einfluss auf die **Psyche** von jungen Menschen. Studien haben gezeigt, dass Instagram süchtig machen kann und oft ein unrealistisches Bild vom Leben zeigt. Überall perfekte Körper, perfekte Urlaube, perfekte Gesichter (oft mit Filtern oder Bearbeitung). Das kann bei Nutzern zu einem schlechten Gefühl sich selbst gegenüber führen, zu Ängsten, Essstörungen und schlechtem Schlaf. Die sogenannten **Schönheitsideale** sind oft unerreichbar.</p>
+            <p>Dazu kommen noch Cybermobbing, Hatespeech (Hasskommentare) und Fake News, die sich extrem schnell verbreiten. Instagram versucht zwar, das einzudämmen, indem sie zum Beispiel automatische Filter für böse Kommentare einbauen, aber es ist ein ständiger Kampf.</p>
+            <p>Shitstorms passieren fast täglich, wenn ein Influencer etwas Dummes sagt oder die Plattform eine blöde Änderung macht. Das sorgt kurzfristig für mega viel Aufregung, aber der Schaden für den Ruf von Instagram scheint die meisten Nutzer nicht wirklich zu interessieren, sie bleiben trotzdem dort.</p>
+        </div>
+
+        <!-- Sektion 5: Eigene Meinung -->
+        <div id="meinung" class="content-section">
+            <h2>5. Eigene Meinung</h2>
+            <p><em>(Hier trägst du, wie auf dem Arbeitsblatt gefordert, deine ganz persönliche Meinung ein. Wäge die positiven Seiten (Kreativität, Freunde treffen, Infos bekommen) gegen die negativen (Suchtgefahr, Mobbing, unrealistische Bilder) ab. Würdest du die App empfehlen oder eher kritisch sehen? Warum?)</em></p>
+        </div>
+    </div>
+
+    <!-- Moderne Benachrichtigung Element -->
+    <div id="custom-notification" class="notification">
+        Analyse geladen. Bereit zur Präsentation!
+    </div>
+
+    <!-- JS direkt in den HTML-Body eingebettet -->
+    <script>
+        // Funktion zum Verstecken des Ladebildschirms nach 3 Sekunden
+        window.onload = function() {
+            setTimeout(function() {
+                const loadingScreen = document.getElementById('loading-screen');
+                loadingScreen.style.opacity = '0'; 
+                
+                setTimeout(function() {
+                    loadingScreen.style.display = 'none';
+                    document.body.classList.add('loaded'); 
+                    showNotification(); // Zeigt die Benachrichtigung
+                }, 500); // Wartet 500ms (CSS transition Dauer)
+            }, 3000); // 3000ms = 3 Sekunden Ladezeit
+        };
+
+        // Funktion zum Anzeigen einer modernen Benachrichtigung
+        function showNotification() {
+            const notification = document.getElementById('custom-notification');
+            notification.classList.add('show');
+            
+            setTimeout(function() {
+                notification.classList.remove('show');
+            }, 5000);
+        }
+
+        // JS für Hamburger Menu Toggle
+        function toggleMenu() {
+            const navbar = document.getElementById('navbar');
+            navbar.classList.toggle('active');
+        }
+
+        // JS für Sektionenwechsel
+        function showSection(sectionId, element) {
+            // Alle Sektionen verstecken
+            const sections = document.querySelectorAll('.content-section');
+            sections.forEach(sec => sec.classList.remove('active'));
+
+            // Die gewünschte Sektion anzeigen
+            document.getElementById(sectionId).classList.add('active');
+
+            // Aktiven Nav-Link hervorheben
+            const navLinks = document.querySelectorAll('#navbar a');
+            navLinks.forEach(link => link.classList.remove('nav-active'));
+            element.classList.add('nav-active');
+
+            // Menü nach Klick auf Mobile wieder schließen
+            const navbar = document.getElementById('navbar');
+            if (window.innerWidth < 768) {
+                navbar.classList.remove('active');
+            }
+        }
+    </script>
+
+</body>
+</html>
